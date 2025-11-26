@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Belajar Mandarin – HSK All + Games (Offline)</title>
+  <meta name="theme-color" content="#0b6efd"/>
+  <style>
+    :root{--accent:#0b6efd;--muted:#6b6b6b}
+    body{font-family:system-ui,Roboto,"Noto Sans",sans-serif;margin:0;background:#f5f6fa;color:#111}
+    header{background:var(--accent);color:white;padding:14px}
+    .container{max-width:980px;margin:auto;padding:16px}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:16px}
+    .card{background:white;padding:14px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.06);margin-bottom:12px}
+    ul{list-style:none;padding:0;margin:0}
+    .level{padding:10px;border-radius:8px;border:1px solid #eee;margin-bottom:8px;cursor:pointer}
+    .hanzi{font-size:32px;font-weight:700}
+    .pinyin{color:var(--muted)}
+    button{background:var(--accent);border:0;color:white;padding:8px 12px;border-radius:8px;cursor:pointer}
+    .game-board{display:flex;flex-direction:column;gap:8px}
+    .match-item{padding:10px;border-radius:8px;border:1px solid #ddd;cursor:pointer;background:#fff}
+    .hidden{display:none}
+    footer{padding:12px;text-align:center;color:#666;font-size:13px}
+    @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header><div class="container"><h1>Belajar Mandarin – HSK (All) + Games</h1></div></header>
+
+<main class="container grid">
+  <div>
+    <div class="card">
+      <h2>Pilih Level HSK</h2>
+      <div id="levels"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="title">Kosakata</h2>
+      <div id="vocab"></div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button id="btnFlash">Flashcard</button>
+        <button id="btnQuiz">Quiz</button>
+        <button id="btnMatch">Games: Cocokkan Arti</button>
+        <button id="btnScramble">Games: Susun Pinyin</button>
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="card">
+      <h3>Flashcard</h3>
+      <div id="flash" class="card" style="text-align:center;font-size:20px;height:140px;display:flex;align-items:center;justify-content:center;cursor:pointer">Pilih level lalu klik Flashcard</div>
+      <p id="flashHint" class="pinyin" style="text-align:center"></p>
+    </div>
+
+    <div class="card">
+      <h3>Game Area</h3>
+      <div id="gameArea"><p class="pinyin">Pilih game untuk mulai.</p></div>
+    </div>
+
+    <div class="card">
+      <h4>Status Offline</h4>
+      <p id="swStatus" class="pinyin">Service worker belum terdaftar.</p>
+      <p class="pinyin">Aplikasi bisa disimpan untuk penggunaan offline.</p>
+    </div>
+  </aside>
+</main>
+
+<footer>Made for you • Offline-ready (Service Worker)</footer>
+
+<script>
+let hsk = [];
+let currentLevel = null;
+let flashIndex = 0;
+const levelsEl = document.getElementById('levels');
+const vocabEl = document.getElementById('vocab');
+const titleEl = document.getElementById('title');
+const flashEl = document.getElementById('flash');
+const flashHint = document.getElementById('flashHint');
+const gameArea = document.getElementById('gameArea');
+const swStatus = document.getElementById('swStatus');
+
+async function loadData(){
+  try{
+    const res = await fetch('hsk_all.json');
+    hsk = await res.json();
+    renderLevels();
+    swStatus.textContent = 'Data dimuat — siap offline.';
+  }catch(e){
+    swStatus.textContent = 'Gagal memuat data (periksa koneksi).';
+    console.error(e);
+  }
+}
+
+function renderLevels(){
+  levelsEl.innerHTML = '';
+  hsk.forEach((lvl, idx)=>{
+    const b = document.createElement('div');
+    b.className = 'level';
+    b.textContent = lvl.level + ' (' + lvl.vocab.length + ' kata)';
+    b.onclick = ()=> selectLevel(idx);
+    levelsEl.appendChild(b);
+  });
+}
+
+function selectLevel(i){
+  currentLevel = hsk[i];
+  titleEl.textContent = currentLevel.level + ' — Kosakata';
+  vocabEl.innerHTML = currentLevel.vocab.slice(0,50).map(v=>`
+    <div style="margin-bottom:10px">
+      <div class="hanzi">${v.h}</div>
+      <div class="pinyin">${v.p} — <span style="color:#444">${v.m}</span></div>
+    </div>
+  `).join('');
+  flashIndex = 0;
+  flashEl.textContent = 'Klik untuk lihat pinyin & arti';
+  flashEl.dataset.side = 'front';
+  gameArea.innerHTML = '<p class="pinyin">Pilih game untuk mulai.</p>';
+}
+
+// Flashcard
+document.getElementById('btnFlash').onclick = ()=>{
+  if(!currentLevel) return alert('Pilih level dulu.');
+  showFlash();
+};
+flashEl.onclick = ()=>{
+  if(!currentLevel) return;
+  const item = currentLevel.vocab[flashIndex];
+  if(flashEl.dataset.side === 'front'){
+    flashEl.textContent = item.p + ' — ' + item.m;
+    flashEl.dataset.side = 'back';
+    flashHint.textContent = 'Klik untuk kata berikutnya';
+  } else {
+    flashIndex = (flashIndex+1) % currentLevel.vocab.length;
+    showFlash();
+  }
+};
+function showFlash(){
+  const item = currentLevel.vocab[flashIndex];
+  flashEl.textContent = item.h;
+  flashEl.dataset.side = 'front';
+  flashHint.textContent = 'Klik kartu untuk flip';
+}
+
+// Simple quiz (multiple choice)
+document.getElementById('btnQuiz').onclick = ()=>{
+  if(!currentLevel) return alert('Pilih level dulu.');
+  startQuiz();
+};
+function startQuiz(){
+  const qlist = currentLevel.quiz || [];
+  if(qlist.length===0){ gameArea.innerHTML='<p class="pinyin">Tidak ada quiz untuk level ini.</p>'; return; }
+  let i=0, score=0;
+  renderQ();
+  function renderQ(){
+    if(i>=qlist.length){ gameArea.innerHTML = '<p class="pinyin">Skor: '+score+'/'+qlist.length+'</p>'; return; }
+    const q = qlist[i];
+    gameArea.innerHTML = '<p><strong>'+q.q+'</strong></p>';
+    q.c.forEach((opt,idx)=>{
+      const d = document.createElement('div');
+      d.className = 'match-item';
+      d.textContent = opt;
+      d.onclick = ()=>{
+        if(idx===q.a){ score++; d.style.borderColor='green'; }
+        else d.style.borderColor='red';
+        Array.from(gameArea.querySelectorAll('.match-item')).forEach(el=>el.onclick=null);
+        setTimeout(()=>{ i++; renderQ(); },700);
+      };
+      gameArea.appendChild(d);
+    });
+  }
+}
+
+// Game: match hanzi to meaning
+document.getElementById('btnMatch').onclick = ()=>{
+  if(!currentLevel) return alert('Pilih level dulu.');
+  startMatchGame();
+};
+function startMatchGame(){
+  const items = currentLevel.vocab.slice(0,8);
+  const left = shuffle(items.map(it=>({h:it.h, id:it.h})));
+  const right = shuffle(items.map(it=>({m:it.m, id:it.h})));
+  gameArea.innerHTML = '<div class="game-board"><div><strong>Pilih hanzi:</strong></div></div>';
+  const board = gameArea.querySelector('.game-board');
+  left.forEach(l=>{
+    const d = document.createElement('div');
+    d.className='match-item';
+    d.textContent = l.h;
+    d.onclick = ()=> selectLeft(l.id,d);
+    board.appendChild(d);
+  });
+  const col = document.createElement('div');
+  col.style.marginTop='10px';
+  col.innerHTML = '<div><strong>Pilih arti untuk setiap hanzi:</strong></div>';
+  right.forEach(r=>{
+    const d = document.createElement('div');
+    d.className='match-item';
+    d.textContent = r.m;
+    d.dataset.id = r.id;
+    d.onclick = ()=> selectRight(r.id,d);
+    col.appendChild(d);
+  });
+  board.appendChild(col);
+  // state
+  let sel = null;
+  function selectLeft(id, el){
+    Array.from(board.querySelectorAll('.match-item')).forEach(x=>x.style.opacity=1);
+    sel = id;
+    el.style.opacity = 0.6;
+  }
+  function selectRight(id, el){
+    if(!sel) return alert('Pilih hanzi dulu.');
+    // check
+    if(id===sel){ el.style.borderColor='green'; markMatched(sel); }
+    else el.style.borderColor='red';
+    sel = null;
+    Array.from(board.querySelectorAll('.match-item')).forEach(x=>x.style.opacity=1);
+  }
+  function markMatched(id){
+    Array.from(board.querySelectorAll('.match-item')).forEach(x=>{
+      if(x.textContent===id) x.style.background='#e6ffe6';
+    });
+  }
+}
+
+// Game: scramble pinyin (user types correct pinyin)
+document.getElementById('btnScramble').onclick = ()=>{
+  if(!currentLevel) return alert('Pilih level dulu.');
+  startScramble();
+};
+function startScramble(){
+  const pool = currentLevel.vocab.slice(0,10);
+  let i=0, score=0;
+  renderRound();
+  function renderRound(){
+    if(i>=pool.length){ gameArea.innerHTML='<p class="pinyin">Selesai! Skor: '+score+'/'+pool.length+'</p>'; return; }
+    const it = pool[i];
+    const scrambled = shuffle(it.p.split(' ').join('').split('')).join('');
+    gameArea.innerHTML = '<p><strong>Hanzi: '+it.h+'</strong></p><p class="pinyin">Susun pinyin: <em>'+scrambled+'</em></p>';
+    const input = document.createElement('input');
+    input.style.padding='8px'; input.style.width='100%'; input.placeholder='Ketik pinyin (contoh: '+it.p+')';
+    const btn = document.createElement('button');
+    btn.textContent='Cek';
+    btn.onclick = ()=>{
+      const ans = input.value.trim().toLowerCase();
+      if(ans===it.p.replace(/\s+/g,'').toLowerCase() || ans===it.p.toLowerCase()){
+        score++; input.style.borderColor='green';
+      } else input.style.borderColor='red';
+      i++; setTimeout(renderRound,700);
+    };
+    gameArea.appendChild(input);
+    gameArea.appendChild(document.createElement('br'));
+    gameArea.appendChild(btn);
+  }
+}
+
+function shuffle(a){ return a.slice().sort(()=>Math.random()-0.5); }
+
+// Register service worker for offline
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    swStatus.textContent = 'Service worker terdaftar.';
+  }).catch(err=>{
+    swStatus.textContent = 'Gagal daftar service worker.';
+    console.error(err);
+  });
+} else {
+  swStatus.textContent = 'Service worker tidak didukung di browser ini.';
+}
+
+loadData();
+
+</script>
+</body>
+</html>

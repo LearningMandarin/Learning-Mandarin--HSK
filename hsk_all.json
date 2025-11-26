@@ -1,0 +1,105 @@
+{
+  "levels": [
+    {
+      "level": "HSK 1",
+      "vocab": [
+        {
+          "h": "我",
+          "p": "wǒ",
+          "m": "saya"
+        },
+        {
+          "h": "你",
+          "p": "nǐ",
+          "m": "kamu"
+        },
+        {
+          "h": "他",
+          "p": "tā",
+          "m": "dia (laki-laki)"
+        },
+        {
+          "h": "是",
+          "p": "shì",
+          "m": "adalah"
+        },
+        {
+          "h": "喝",
+          "p": "hē",
+          "m": "minum"
+        },
+        {
+          "h": "她",
+          "p": "tā",
+          "m": "dia (perempuan)"
+        },
+        {
+          "h": "好",
+          "p": "hǎo",
+          "m": "baik"
+        },
+        {
+          "h": "吗",
+          "p": "ma",
+          "m": "tanda tanya"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "Arti 我 adalah…",
+          "c": [
+            "dia",
+            "saya",
+            "kami"
+          ],
+          "a": 1
+        },
+        {
+          "q": "Pinyin untuk 他 adalah…",
+          "c": [
+            "tā",
+            "shì",
+            "nǐ"
+          ],
+          "a": 0
+        }
+      ]
+    },
+    {
+      "level": "HSK 2",
+      "vocab": [
+        {
+          "h": "喜欢",
+          "p": "xǐhuan",
+          "m": "suka"
+        },
+        {
+          "h": "学习",
+          "p": "xuéxí",
+          "m": "belajar"
+        },
+        {
+          "h": "学校",
+          "p": "xuéxiào",
+          "m": "sekolah"
+        },
+        {
+          "h": "老师",
+          "p": "lǎoshī",
+          "m": "guru"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "Apa arti 学校?",
+          "c": [
+            "kantor",
+            "sekolah",
+            "rumah"
+          ],
+          "a": 1
+        }
+      ]
+    }
+  ]
+}
